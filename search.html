@@ -289,6 +289,13 @@
         <span>Search UI</span>
         <span id="resultCount"></span>
       </div>
+      <div id="webViewer" style="display: none; flex-direction: column; height: calc(100% - 32px); gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" id="backBtn" class="chip active">← Back to results</button>
+          <span id="viewerUrl" style="font-size: 12px; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+        </div>
+        <iframe id="pageFrame" style="flex: 1; width: 100%; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 16px; background: #fff;"></iframe>
+      </div>
       <div id="uiOutput">
         <p class="status">Click Search to query your SearXNG JSON API.</p>
       </div>
@@ -308,6 +315,10 @@
     const form = document.getElementById("searchForm");
     const input = document.getElementById("queryInput");
     const uiOutput = document.getElementById("uiOutput");
+    const webViewer = document.getElementById("webViewer");
+    const pageFrame = document.getElementById("pageFrame");
+    const viewerUrl = document.getElementById("viewerUrl");
+    const backBtn = document.getElementById("backBtn");
     const jsonOutput = document.getElementById("jsonOutput");
     const resultCount = document.getElementById("resultCount");
     const endpointLabel = document.getElementById("endpointLabel");
@@ -329,7 +340,27 @@
       if (q) runSearch(q);
     });
 
+    backBtn.addEventListener("click", () => {
+      webViewer.style.display = "none";
+      pageFrame.src = "about:blank";
+      uiOutput.style.display = "block";
+    });
+
+    uiOutput.addEventListener("click", (e) => {
+      const link = e.target.closest("a.card-title");
+      if (!link) return;
+      e.preventDefault();
+      const targetUrl = link.getAttribute("href");
+      viewerUrl.textContent = targetUrl;
+      pageFrame.src = targetUrl;
+      uiOutput.style.display = "none";
+      webViewer.style.display = "flex";
+    });
+
     async function runSearch(query) {
+      webViewer.style.display = "none";
+      pageFrame.src = "about:blank";
+      uiOutput.style.display = "block";
       const url = new URL(API_BASE);
       url.searchParams.set("q", query);
       url.searchParams.set("categories", currentCategory);
