@@ -246,28 +246,33 @@
           return `[${i + 1}] ${r.title}\nURL: ${r.url}\nContent:\n${text}`;
         }));
 
-        const aiContext = pulledPages.slice(0, 6).map(p => p.slice(0, 1800)).join("\n\n---\n\n");
-
         output.innerHTML = `
-          <div class="step-badge">4/4 Structuring answer for: "${escapeHtml(rephrased)}"</div>
-          <div class="answer-box" id="answerBox">Processing extracted pages...</div>
+          <div class="step-badge" id="stepBadge">4/4 Processing ${pulledPages.length} pages in batches...</div>
+          <div class="answer-box" id="answerBox"></div>
         `;
 
-        const answerPrompt = `You are an in-depth research assistant. Using ONLY the pulled web pages below, write a comprehensive, detailed, and well-structured report answering the user's question.
-Include:
-- **Overview**: Detailed introduction
-- **Detailed Analysis**: Thorough breakdown of all facts, numbers, and context from the sources with inline citations [1], [2], etc.
-- **Key Takeaways**: Bullet points summarizing the most important points
-
-Question: ${question}
-
-Pulled Web Pages:
-${aiContext}`;
-
         const answerBox = document.getElementById("answerBox");
-        const answer = await ollamaGenerate(model, answerPrompt, (partial) => {
-          answerBox.textContent = partial;
-        });
+        const stepBadge = document.getElementById("stepBadge");
+        const batchSize = 3;
+        const totalBatches = Math.ceil(pulledPages.length / batchSize);
+        let combinedAnswer = "";
+
+        for (let b = 0; b < totalBatches; b++) {
+          const batch = pulledPages.slice(b * batchSize, (b + 1) * batchSize);
+          stepBadge.textContent = `4/4 Processing batch ${b + 1}/${totalBatches} (pages ${b * batchSize + 1}-${b * batchSize + batch.length})...`;
+
+          const batchContext = batch.map(p => p.slice(0, 1800)).join("\n\n---\n\n");
+          const batchPrompt = `Extract all relevant facts, details, and key points answering the question below from these web pages. Use bullet points and inline citations [n].\n\nQuestion: ${question}\n\nPages:\n${batchContext}`;
+
+          const prefix = combinedAnswer ? combinedAnswer + "\n\n" : "";
+          const sectionHeader = `### Batch ${b + 1} (Sources ${b * batchSize + 1}–${b * batchSize + batch.length})\n`;
+          const batchResult = await ollamaGenerate(model, batchPrompt, (partial) => {
+            answerBox.textContent = prefix + sectionHeader + partial;
+          });
+          combinedAnswer = prefix + sectionHeader + batchResult;
+        }
+
+        const answer = combinedAnswer;
 
         const sourcesHtml = filteredResults
           .map((r, i) => `<a class="source-chip" href="${escapeAttr(r.url)}" target="_blank" rel="noopener">[${i + 1}] ${escapeHtml(r.title || r.url)}</a>`)
