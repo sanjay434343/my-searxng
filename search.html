@@ -150,7 +150,8 @@
   </div>
 
   <script>
-    const OLLAMA_URL = "http://localhost:11434";
+    const OLLAMA_ENDPOINTS = ["http://127.0.0.1:11434", "http://localhost:11434"];
+    let OLLAMA_URL = OLLAMA_ENDPOINTS[0];
     const SEARXNG_URL = "https://my-searxng-pprl.onrender.com/search";
 
     const form = document.getElementById("searchForm");
@@ -160,18 +161,23 @@
     const output = document.getElementById("output");
 
     async function loadModels() {
-      try {
-        const res = await fetch(`${OLLAMA_URL}/api/tags`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.models && data.models.length > 0) {
-          modelSelect.innerHTML = data.models
-            .map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)}</option>`)
-            .join("");
+      for (const base of OLLAMA_ENDPOINTS) {
+        try {
+          const res = await fetch(`${base}/api/tags`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data.models && data.models.length > 0) {
+            OLLAMA_URL = base;
+            modelSelect.innerHTML = data.models
+              .map(m => `<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)}</option>`)
+              .join("");
+            return;
+          }
+        } catch {
+          // Try next endpoint
         }
-      } catch {
-        // Keep default option if Ollama isn't reachable yet
       }
+      modelSelect.innerHTML = `<option value="">Ollama not reachable</option>`;
     }
     loadModels();
 
