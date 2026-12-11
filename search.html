@@ -241,7 +241,10 @@ Question: ${question}
 Pulled Web Pages:
 ${pulledPages.join("\n\n---\n\n")}`;
 
-        const answer = await ollamaGenerate(model, answerPrompt);
+        const answerBox = document.getElementById("answerBox");
+        const answer = await ollamaGenerate(model, answerPrompt, (partial) => {
+          answerBox.textContent = partial;
+        });
 
         const sourcesHtml = filteredResults
           .map((r, i) => `<a class="source-chip" href="${escapeAttr(r.url)}" target="_blank" rel="noopener">[${i + 1}] ${escapeHtml(r.title || r.url)}</a>`)
@@ -273,15 +276,43 @@ ${pulledPages.join("\n\n---\n\n")}`;
       }
     }
 
-    async function ollamaGenerate(model, prompt) {
+    async function ollamaGenerate(model, prompt, onChunk) {
+      const stream = typeof onChunk === "function";
       const res = await fetch(`${OLLAMA_URL}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model, prompt, stream: false })
+        body: JSON.stringify({
+          model,
+          prompt,
+          stream,
+          options: { num_predict: 8192, num_ctx: 32768 }
+        })
       });
       if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
-      const data = await res.json();
-      return data.response || "";
+      if (!stream) {
+        const data = await res.json();
+        return data.response || "";
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const lines = decoder.decode(value, { stream: true }).split("\n");
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const json = JSON.parse(line);
+            if (json.response) {
+              fullText += json.response;
+              onChunk(fullText);
+            }
+          } catch {}
+        }
+      }
+      return fullText;
     }
 
     function escapeHtml(str) {
