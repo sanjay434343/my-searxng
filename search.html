@@ -216,7 +216,7 @@
           const hay = `${r.title || ""} ${r.content || ""}`.toLowerCase();
           if (keywords.length === 0) return true;
           return keywords.some(k => hay.includes(k));
-        }).slice(0, 3);
+        }).slice(0, 6);
 
         output.innerHTML = `<div class="step-badge">3/4 Pulling ${filteredResults.length} relevant pages...</div>`;
 
@@ -230,10 +230,11 @@
           <div class="answer-box" id="answerBox">Processing extracted pages...</div>
         `;
 
-        const answerPrompt = `You are a research assistant. Using ONLY the pulled web pages below, provide a structured answer to the user's question.
-Format your response with:
-- **Summary**: 2-3 sentences
-- **Key Points**: bullet points with inline citations like [1], [2]
+        const answerPrompt = `You are an in-depth research assistant. Using ONLY the pulled web pages below, write a comprehensive, detailed, and well-structured report answering the user's question.
+Include:
+- **Overview**: Detailed introduction
+- **Detailed Analysis**: Thorough breakdown of all facts, numbers, and context from the sources with inline citations [1], [2], etc.
+- **Key Takeaways**: Bullet points summarizing the most important points
 
 Question: ${question}
 
@@ -266,7 +267,7 @@ ${pulledPages.join("\n\n---\n\n")}`;
         const doc = new DOMParser().parseFromString(html, "text/html");
         doc.querySelectorAll("script, style, nav, footer, header, noscript").forEach(el => el.remove());
         const text = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ").trim();
-        return text ? text.slice(0, 2000) : fallbackSnippet;
+        return text ? text.slice(0, 20000) : fallbackSnippet;
       } catch {
         return fallbackSnippet;
       }
