@@ -40,12 +40,16 @@ class AppHandler(http.server.BaseHTTPRequestHandler):
             headers={"Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                resp_body = resp.read()
+            with urllib.request.urlopen(req, timeout=600) as resp:
                 self.send_response(resp.status)
                 self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
                 self.end_headers()
-                self.wfile.write(resp_body)
+                while True:
+                    chunk = resp.read(1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
         except urllib.error.HTTPError as e:
             err_body = e.read()
             self.send_response(e.code)
