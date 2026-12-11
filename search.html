@@ -216,7 +216,7 @@
           const hay = `${r.title || ""} ${r.content || ""}`.toLowerCase();
           if (keywords.length === 0) return true;
           return keywords.some(k => hay.includes(k));
-        }).slice(0, 6);
+        }).slice(0, 25);
 
         output.innerHTML = `<div class="step-badge">3/4 Pulling ${filteredResults.length} relevant pages...</div>`;
 
@@ -270,7 +270,7 @@ ${pulledPages.join("\n\n---\n\n")}`;
         const doc = new DOMParser().parseFromString(html, "text/html");
         doc.querySelectorAll("script, style, nav, footer, header, noscript").forEach(el => el.remove());
         const text = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ").trim();
-        return text ? text.slice(0, 20000) : fallbackSnippet;
+        return text ? text.slice(0, 8000) : fallbackSnippet;
       } catch {
         return fallbackSnippet;
       }
