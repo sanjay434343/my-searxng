@@ -1,0 +1,28 @@
+use_default_settings: true
+
+general:
+  instance_name: "My AI Search"
+
+search:
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "uiyszspeleujrfqshasrbalnjcdaypqzxzznamkaybaekwbjltljlmhaglqhfjje"
+  limiter: false
+  image_proxy: true
+  method: "GET"
+  # Render environment variables override these
+  port: 10000
+  bind_address: "0.0.0.0"
+
+ui:
+  static_use_hash: true
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 15.0
