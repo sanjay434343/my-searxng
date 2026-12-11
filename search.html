@@ -124,6 +124,29 @@
       white-space: nowrap;
     }
     .source-chip:hover { background: var(--primary-container); }
+    details.debug-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    details.debug-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    details.debug-box pre {
+      margin-top: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      max-height: 360px;
+      overflow-y: auto;
+    }
     .error {
       background: var(--error-bg);
       color: var(--error-text);
@@ -254,6 +277,18 @@ ${pulledPages.join("\n\n---\n\n")}`;
           <div class="step-badge">Searched & pulled ${filteredResults.length} pages for: "${escapeHtml(rephrased)}"</div>
           <div class="answer-box">${escapeHtml(answer)}</div>
           <div class="sources">${sourcesHtml}</div>
+          <details class="debug-box">
+            <summary>1. Rephrased Query</summary>
+            <pre>${escapeHtml(rephrased)}</pre>
+          </details>
+          <details class="debug-box">
+            <summary>2. SearXNG Filtered Results (${filteredResults.length})</summary>
+            <pre>${escapeHtml(JSON.stringify(filteredResults, null, 2))}</pre>
+          </details>
+          <details class="debug-box">
+            <summary>3. Extracted Page Content (${pulledPages.length} pages)</summary>
+            <pre>${escapeHtml(pulledPages.join("\n\n==============================\n\n"))}</pre>
+          </details>
         `;
       } catch (err) {
         output.innerHTML = `<div class="error"><strong>Error:</strong> ${escapeHtml(err.message)}</div>`;
