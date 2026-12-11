@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My AI Search — Material 3 Expressive</title>
+  <style>
+    :root {
+      --md-sys-color-surface: #fef7ff;
+      --md-sys-color-surface-container: #f3edf7;
+      --md-sys-color-surface-container-high: #ece6f0;
+      --md-sys-color-primary: #6750a4;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #eaddff;
+      --md-sys-color-on-primary-container: #21005d;
+      --md-sys-color-secondary-container: #e8def8;
+      --md-sys-color-on-secondary-container: #1d192b;
+      --md-sys-color-on-surface: #1d1b20;
+      --md-sys-color-on-surface-variant: #49454f;
+      --md-sys-color-outline-variant: #cac4d0;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #410e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      background: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top App Bar */
+    .top-bar {
+      background: var(--md-sys-color-surface-container);
+      border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--md-sys-color-primary);
+      white-space: nowrap;
+    }
+
+    .search-pill {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--md-sys-color-surface);
+      border: 1.5px solid var(--md-sys-color-outline-variant);
+      border-radius: 28px;
+      padding: 4px 6px 4px 20px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-pill:focus-within {
+      border-color: var(--md-sys-color-primary);
+      box-shadow: 0 0 0 3px var(--md-sys-color-primary-container);
+    }
+
+    .search-pill input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--md-sys-color-on-surface);
+      outline: none;
+      padding: 8px 0;
+    }
+
+    .search-btn {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      border: none;
+      border-radius: 24px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .search-btn:hover { opacity: 0.92; }
+    .search-btn:active { transform: scale(0.97); }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .chip {
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface-variant);
+      border-radius: 12px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .chip.active {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      border-color: transparent;
+    }
+
+    /* Split Layout */
+    .split-view {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      min-height: 0;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      .split-view {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+    }
+
+    .pane {
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .ui-pane {
+      border-right: 1px solid var(--md-sys-color-outline-variant);
+    }
+
+    .json-pane {
+      background: #141218;
+      color: #e6e0e9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .pane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .json-pane .pane-header {
+      color: #cac4d0;
+    }
+
+    /* Cards */
+    .infobox {
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      border-radius: 20px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .infobox h2 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .infobox p {
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .card {
+      background: var(--md-sys-color-surface-container);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .card:hover {
+      background: var(--md-sys-color-surface-container-high);
+      transform: translateY(-1px);
+    }
+
+    .card-url {
+      font-size: 12px;
+      color: var(--md-sys-color-on-surface-variant);
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .card-title {
+      display: inline-block;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--md-sys-color-primary);
+      text-decoration: none;
+      margin-bottom: 6px;
+    }
+
+    .card-title:hover { text-decoration: underline; }
+
+    .card-snippet {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+
+    .error-card {
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-on-error-container);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .status {
+      font-size: 14px;
+      color: var(--md-sys-color-on-surface-variant);
+      margin-bottom: 14px;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <form class="search-row" id="searchForm">
+      <span class="brand">My AI Search</span>
+      <div class="search-pill">
+        <input type="text" id="queryInput" value="dog" placeholder="Search anything..." autocomplete="off" />
+        <button type="submit" class="search-btn">Search</button>
+      </div>
+    </form>
+    <div class="chips" id="chips">
+      <button type="button" class="chip active" data-cat="general">General</button>
+      <button type="button" class="chip" data-cat="news">News</button>
+      <button type="button" class="chip" data-cat="images">Images</button>
+      <button type="button" class="chip" data-cat="videos">Videos</button>
+    </div>
+  </header>
+
+  <div class="split-view">
+    <section class="pane ui-pane">
+      <div class="pane-header">
+        <span>Search UI</span>
+        <span id="resultCount"></span>
+      </div>
+      <div id="uiOutput">
+        <p class="status">Click Search to query your SearXNG JSON API.</p>
+      </div>
+    </section>
+
+    <section class="pane json-pane">
+      <div class="pane-header">
+        <span>Raw JSON Data</span>
+        <span id="endpointLabel"></span>
+      </div>
+      <pre id="jsonOutput">{}</pre>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = "https://my-searxng-pprl.onrender.com/search";
+    const form = document.getElementById("searchForm");
+    const input = document.getElementById("queryInput");
+    const uiOutput = document.getElementById("uiOutput");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const resultCount = document.getElementById("resultCount");
+    const endpointLabel = document.getElementById("endpointLabel");
+    const chips = document.querySelectorAll(".chip");
+    let currentCategory = "general";
+
+    chips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        chips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentCategory = chip.dataset.cat;
+        if (input.value.trim()) runSearch(input.value.trim());
+      });
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (q) runSearch(q);
+    });
+
+    async function runSearch(query) {
+      const url = new URL(API_BASE);
+      url.searchParams.set("q", query);
+      url.searchParams.set("categories", currentCategory);
+      url.searchParams.set("format", "json");
+
+      endpointLabel.textContent = url.toString();
+      uiOutput.innerHTML = `<p class="status">Searching...</p>`;
+      jsonOutput.textContent = "Loading...";
+
+      try {
+        const res = await fetch(url.toString());
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        jsonOutput.textContent = JSON.stringify(data, null, 2);
+        renderUI(data);
+      } catch (err) {
+        uiOutput.innerHTML = `
+          <div class="error-card">
+            <strong>Fetch failed:</strong> ${escapeHtml(err.message)}<br><br>
+            Your browser blocked the cross-origin request because the SearXNG server doesn't send CORS headers for <code>file://</code>.
+          </div>`;
+        jsonOutput.textContent = JSON.stringify({ error: err.message, url: url.toString() }, null, 2);
+      }
+    }
+
+    function renderUI(data) {
+      const results = data.results || [];
+      const infoboxes = data.infoboxes || [];
+      resultCount.textContent = `${results.length} results`;
+
+      let html = "";
+      infoboxes.forEach(box => {
+        html += `
+          <div class="infobox">
+            <h2>${escapeHtml(box.infobox || "")}</h2>
+            <p>${escapeHtml(box.content || "")}</p>
+          </div>`;
+      });
+
+      results.forEach(r => {
+        html += `
+          <div class="card">
+            <div class="card-url">${escapeHtml(r.url || "")}</div>
+            <a class="card-title" href="${escapeAttr(r.url)}" target="_blank" rel="noopener">
+              ${escapeHtml(r.title || r.url)}
+            </a>
+            <p class="card-snippet">${escapeHtml(r.content || "")}</p>
+            <span class="badge">${escapeHtml(r.engine || "unknown")}</span>
+          </div>`;
+      });
+
+      if (results.length === 0 && infoboxes.length === 0) {
+        html = `<p class="status">No results returned.</p>`;
+      }
+      uiOutput.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str || "");
+    }
+  </script>
+</body>
+</html>
