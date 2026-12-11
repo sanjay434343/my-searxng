@@ -144,8 +144,6 @@
       font-family: ui-monospace, Consolas, monospace;
       font-size: 12px;
       color: var(--muted);
-      max-height: 360px;
-      overflow-y: auto;
     }
     .error {
       background: var(--error-bg);
@@ -285,7 +283,7 @@ ${pulledPages.join("\n\n---\n\n")}`;
             <summary>2. SearXNG Filtered Results (${filteredResults.length})</summary>
             <pre>${escapeHtml(JSON.stringify(filteredResults, null, 2))}</pre>
           </details>
-          <details class="debug-box">
+          <details class="debug-box" open>
             <summary>3. Extracted Page Content (${pulledPages.length} pages)</summary>
             <pre>${escapeHtml(pulledPages.join("\n\n==============================\n\n"))}</pre>
           </details>
