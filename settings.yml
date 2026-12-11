@@ -1,7 +1,9 @@
 use_default_settings: true
 
 general:
+  debug: false
   instance_name: "My AI Search"
+  contact_url: "https://github.com/sanjay434343/my-searxng/issues"
 
 search:
   safe_search: 1
@@ -16,9 +18,6 @@ server:
   limiter: false
   image_proxy: true
   method: "GET"
-  # Render environment variables override these
-  port: 10000
-  bind_address: "0.0.0.0"
 
 ui:
   static_use_hash: true
