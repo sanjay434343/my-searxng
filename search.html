@@ -150,7 +150,7 @@
   </div>
 
   <script>
-    const OLLAMA_ENDPOINTS = ["http://127.0.0.1:11434", "http://localhost:11434"];
+    const OLLAMA_ENDPOINTS = ["", "http://127.0.0.1:11434", "http://localhost:11434"];
     let OLLAMA_URL = OLLAMA_ENDPOINTS[0];
     const SEARXNG_URL = "https://my-searxng-pprl.onrender.com/search";
 
@@ -188,7 +188,7 @@
 
       const model = modelSelect.value;
       askBtn.disabled = true;
-      output.innerHTML = `<div class="step-badge">1/3 Rephrasing query with ${escapeHtml(model)}...</div>`;
+      output.innerHTML = `<div class="step-badge">1/4 Rephrasing query with ${escapeHtml(model)}...</div>`;
 
       try {
         const rephrased = (await ollamaGenerate(
@@ -196,7 +196,7 @@
           `Rephrase the following user question into a concise, effective web search query. Return ONLY the search query, nothing else.\n\nQuestion: ${question}`
         )).trim().replace(/^["']|["']$/g, "");
 
-        output.innerHTML = `<div class="step-badge">2/3 Searching: "${escapeHtml(rephrased)}"</div>`;
+        output.innerHTML = `<div class="step-badge">2/4 Searching & filtering: "${escapeHtml(rephrased)}"</div>`;
 
         const searchUrl = new URL(SEARXNG_URL);
         searchUrl.searchParams.set("q", rephrased);
@@ -207,34 +207,70 @@
         if (!searchRes.ok) throw new Error(`SearXNG HTTP ${searchRes.status}`);
         const searchData = await searchRes.json();
 
-        const topResults = (searchData.results || []).slice(0, 6);
-        const context = topResults
-          .map((r, i) => `[${i + 1}] ${r.title}\nURL: ${r.url}\nSnippet: ${r.content || ""}`)
-          .join("\n\n");
+        // Filter & deduplicate results
+        const keywords = rephrased.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+        const seenUrls = new Set();
+        const filteredResults = (searchData.results || []).filter(r => {
+          if (!r.url || seenUrls.has(r.url)) return false;
+          seenUrls.add(r.url);
+          const hay = `${r.title || ""} ${r.content || ""}`.toLowerCase();
+          if (keywords.length === 0) return true;
+          return keywords.some(k => hay.includes(k));
+        }).slice(0, 3);
+
+        output.innerHTML = `<div class="step-badge">3/4 Pulling ${filteredResults.length} relevant pages...</div>`;
+
+        const pulledPages = await Promise.all(filteredResults.map(async (r, i) => {
+          const text = await fetchCleanPageText(r.url, r.content || "");
+          return `[${i + 1}] ${r.title}\nURL: ${r.url}\nContent:\n${text}`;
+        }));
 
         output.innerHTML = `
-          <div class="step-badge">3/3 Generating answer for: "${escapeHtml(rephrased)}"</div>
-          <div class="answer-box" id="answerBox">Thinking...</div>
+          <div class="step-badge">4/4 Structuring answer for: "${escapeHtml(rephrased)}"</div>
+          <div class="answer-box" id="answerBox">Processing extracted pages...</div>
         `;
 
-        const answerPrompt = `Answer the user's question clearly and concisely using the search results below. Cite sources inline like [1], [2].\n\nQuestion: ${question}\n\nSearch Results:\n${context}`;
+        const answerPrompt = `You are a research assistant. Using ONLY the pulled web pages below, provide a structured answer to the user's question.
+Format your response with:
+- **Summary**: 2-3 sentences
+- **Key Points**: bullet points with inline citations like [1], [2]
+
+Question: ${question}
+
+Pulled Web Pages:
+${pulledPages.join("\n\n---\n\n")}`;
+
         const answer = await ollamaGenerate(model, answerPrompt);
 
-        const sourcesHtml = topResults
+        const sourcesHtml = filteredResults
           .map((r, i) => `<a class="source-chip" href="${escapeAttr(r.url)}" target="_blank" rel="noopener">[${i + 1}] ${escapeHtml(r.title || r.url)}</a>`)
           .join("");
 
         output.innerHTML = `
-          <div class="step-badge">Searched: "${escapeHtml(rephrased)}"</div>
+          <div class="step-badge">Searched & pulled ${filteredResults.length} pages for: "${escapeHtml(rephrased)}"</div>
           <div class="answer-box">${escapeHtml(answer)}</div>
           <div class="sources">${sourcesHtml}</div>
         `;
       } catch (err) {
-        output.innerHTML = `<div class="error"><strong>Error:</strong> ${escapeHtml(err.message)}<br><br>Make sure Ollama is running locally (<code>ollama serve</code>) with CORS allowed (<code>OLLAMA_ORIGINS=*</code>).</div>`;
+        output.innerHTML = `<div class="error"><strong>Error:</strong> ${escapeHtml(err.message)}</div>`;
       } finally {
         askBtn.disabled = false;
       }
     });
+
+    async function fetchCleanPageText(targetUrl, fallbackSnippet) {
+      try {
+        const res = await fetch(`https://my-searxng-pprl.onrender.com/fetch?url=${encodeURIComponent(targetUrl)}`);
+        if (!res.ok) return fallbackSnippet;
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("script, style, nav, footer, header, noscript").forEach(el => el.remove());
+        const text = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ").trim();
+        return text ? text.slice(0, 2000) : fallbackSnippet;
+      } catch {
+        return fallbackSnippet;
+      }
+    }
 
     async function ollamaGenerate(model, prompt) {
       const res = await fetch(`${OLLAMA_URL}/api/generate`, {
