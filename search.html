@@ -373,7 +373,7 @@
         html += `
           <div class="card">
             <div class="card-url">${escapeHtml(r.url || "")}</div>
-            <a class="card-title" href="${escapeAttr(r.url)}" target="_blank" rel="noopener">
+            <a class="card-title" href="${escapeAttr(r.url)}">
               ${escapeHtml(r.title || r.url)}
             </a>
             <p class="card-snippet">${escapeHtml(r.content || "")}</p>
