@@ -340,13 +340,17 @@
       if (q) runSearch(q);
     });
 
+    let lastSearchJson = "{}";
+
     backBtn.addEventListener("click", () => {
       webViewer.style.display = "none";
       pageFrame.src = "about:blank";
       uiOutput.style.display = "block";
+      endpointLabel.textContent = "Search JSON";
+      jsonOutput.textContent = lastSearchJson;
     });
 
-    uiOutput.addEventListener("click", (e) => {
+    uiOutput.addEventListener("click", async (e) => {
       const link = e.target.closest("a.card-title");
       if (!link) return;
       e.preventDefault();
@@ -355,6 +359,18 @@
       pageFrame.src = targetUrl;
       uiOutput.style.display = "none";
       webViewer.style.display = "flex";
+
+      endpointLabel.textContent = `Raw page: ${targetUrl}`;
+      jsonOutput.textContent = "Fetching raw page content...";
+      try {
+        const fetchUrl = `https://my-searxng-pprl.onrender.com/fetch?url=${encodeURIComponent(targetUrl)}`;
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        jsonOutput.textContent = text;
+      } catch (err) {
+        jsonOutput.textContent = `Failed to fetch raw page content: ${err.message}`;
+      }
     });
 
     async function runSearch(query) {
@@ -374,7 +390,8 @@
         const res = await fetch(url.toString());
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        jsonOutput.textContent = JSON.stringify(data, null, 2);
+        lastSearchJson = JSON.stringify(data, null, 2);
+        jsonOutput.textContent = lastSearchJson;
         renderUI(data);
       } catch (err) {
         uiOutput.innerHTML = `
