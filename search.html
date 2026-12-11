@@ -246,6 +246,8 @@
           return `[${i + 1}] ${r.title}\nURL: ${r.url}\nContent:\n${text}`;
         }));
 
+        const aiContext = pulledPages.slice(0, 6).map(p => p.slice(0, 1800)).join("\n\n---\n\n");
+
         output.innerHTML = `
           <div class="step-badge">4/4 Structuring answer for: "${escapeHtml(rephrased)}"</div>
           <div class="answer-box" id="answerBox">Processing extracted pages...</div>
@@ -260,7 +262,7 @@ Include:
 Question: ${question}
 
 Pulled Web Pages:
-${pulledPages.join("\n\n---\n\n")}`;
+${aiContext}`;
 
         const answerBox = document.getElementById("answerBox");
         const answer = await ollamaGenerate(model, answerPrompt, (partial) => {
@@ -318,7 +320,7 @@ ${pulledPages.join("\n\n---\n\n")}`;
           model,
           prompt,
           stream,
-          options: { num_predict: 8192, num_ctx: 32768 }
+          options: { num_predict: 4096, num_ctx: 8192 }
         })
       });
       if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
